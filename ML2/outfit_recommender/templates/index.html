@@ -1,0 +1,717 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AI Outfit Recommendation - Smart Fashion Styling</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Poppins', 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 50%, #f093fb 100%);
+            min-height: 100vh;
+            padding: 20px;
+            background-attachment: fixed;
+        }
+
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            background: white;
+            border-radius: 25px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            overflow: hidden;
+        }
+
+        header {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 50px 20px;
+            text-align: center;
+            position: relative;
+        }
+
+        header::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(255,255,255,0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        header h1 {
+            font-size: 2.8em;
+            margin-bottom: 10px;
+            font-weight: 800;
+            letter-spacing: -1px;
+        }
+
+        header p {
+            font-size: 1.2em;
+            opacity: 0.95;
+            font-weight: 300;
+        }
+
+        .main-content {
+            display: grid;
+            grid-template-columns: 350px 1fr;
+            gap: 30px;
+            padding: 40px;
+            min-height: 600px;
+        }
+
+        .upload-section {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            position: sticky;
+            top: 40px;
+            height: fit-content;
+        }
+
+        .upload-section h2 {
+            color: #333;
+            font-size: 1.4em;
+            font-weight: 700;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .upload-box {
+            border: 3px dashed #667eea;
+            border-radius: 15px;
+            padding: 35px 20px;
+            text-align: center;
+            background: linear-gradient(135deg, #f8f9ff 0%, #f0f1ff 100%);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .upload-box::before {
+            content: '';
+            position: absolute;
+            top: -50%;
+            right: -50%;
+            width: 200px;
+            height: 200px;
+            background: radial-gradient(circle, rgba(102, 126, 234, 0.1) 0%, transparent 70%);
+            border-radius: 50%;
+        }
+
+        .upload-box:hover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #f0f1ff 0%, #e8e9ff 100%);
+            transform: translateY(-5px);
+            box-shadow: 0 10px 30px rgba(102, 126, 234, 0.2);
+        }
+
+        .upload-box.dragover {
+            border-color: #764ba2;
+            background: linear-gradient(135deg, #e8e9ff 0%, #e0e1ff 100%);
+            transform: scale(1.02);
+        }
+
+        .upload-icon {
+            font-size: 3.5em;
+            margin-bottom: 12px;
+            animation: float 3s ease-in-out infinite;
+        }
+
+        @keyframes float {
+            0%, 100% { transform: translateY(0px); }
+            50% { transform: translateY(-10px); }
+        }
+
+        .upload-box p {
+            color: #666;
+            margin: 10px 0;
+            font-weight: 500;
+        }
+
+        .upload-box p:first-of-type {
+            font-size: 0.95em;
+            font-weight: 600;
+        }
+
+        #fileInput {
+            display: none;
+        }
+
+        .upload-btn {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 14px 30px;
+            border-radius: 25px;
+            font-size: 1em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+            font-weight: 700;
+            position: relative;
+            z-index: 1;
+        }
+
+        .upload-btn:hover {
+            transform: translateY(-3px);
+            box-shadow: 0 12px 25px rgba(102, 126, 234, 0.4);
+        }
+
+        .upload-btn:active {
+            transform: translateY(-1px);
+        }
+
+        #uploadedImage {
+            max-width: 100%;
+            max-height: 280px;
+            border-radius: 15px;
+            display: none;
+            box-shadow: 0 8px 25px rgba(0, 0, 0, 0.15);
+            animation: slideIn 0.4s ease;
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateY(20px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        .loading {
+            display: none;
+            text-align: center;
+            padding: 30px;
+        }
+
+        .spinner {
+            border: 4px solid #f3f3f3;
+            border-top: 4px solid #667eea;
+            border-radius: 50%;
+            width: 50px;
+            height: 50px;
+            animation: spin 1s linear infinite;
+            margin: 0 auto 15px;
+        }
+
+        @keyframes spin {
+            0% { transform: rotate(0deg); }
+            100% { transform: rotate(360deg); }
+        }
+
+        .loading p {
+            color: #667eea;
+            font-weight: 600;
+            font-size: 1.1em;
+        }
+
+        .recommendations {
+            display: flex;
+            flex-direction: column;
+            gap: 25px;
+        }
+
+        .recommendations h2 {
+            color: #333;
+            font-size: 1.5em;
+            font-weight: 700;
+            margin-bottom: 10px;
+        }
+
+        .category-section {
+            background: linear-gradient(135deg, #f8f9ff 0%, #f5f6ff 100%);
+            padding: 25px;
+            border-radius: 15px;
+            border-left: 5px solid #667eea;
+            transition: all 0.3s ease;
+        }
+
+        .category-section:hover {
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.1);
+            transform: translateX(5px);
+        }
+
+        .category-title {
+            color: #667eea;
+            font-size: 1.25em;
+            font-weight: 700;
+            margin-bottom: 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+            text-transform: capitalize;
+        }
+
+        .category-title::before {
+            content: '';
+            width: 4px;
+            height: 24px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            border-radius: 2px;
+        }
+
+        .items-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+            gap: 18px;
+        }
+
+        .item-card {
+            background: white;
+            border-radius: 15px;
+            padding: 18px;
+            text-align: center;
+            box-shadow: 0 4px 15px rgba(0, 0, 0, 0.08);
+            transition: all 0.3s cubic-bezier(0.23, 1, 0.320, 1);
+            cursor: pointer;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .item-card::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            height: 3px;
+            background: linear-gradient(90deg, #667eea, #764ba2, #f093fb);
+            transform: scaleX(0);
+            transition: transform 0.3s ease;
+        }
+
+        .item-card:hover {
+            transform: translateY(-8px);
+            box-shadow: 0 12px 30px rgba(102, 126, 234, 0.15);
+        }
+
+        .item-card:hover::before {
+            transform: scaleX(1);
+        }
+
+        .item-image {
+            width: 100%;
+            height: 140px;
+            background: linear-gradient(135deg, #e8e9ff 0%, #f0f1ff 100%);
+            border-radius: 12px;
+            margin-bottom: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-size: 3em;
+            color: #667eea;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .item-image img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            border-radius: 12px;
+        }
+
+        .item-image-placeholder {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            height: 100%;
+            gap: 5px;
+        }
+
+        .item-image-emoji {
+            font-size: 2.5em;
+        }
+
+        .item-image-text {
+            font-size: 0.8em;
+            color: #999;
+            font-weight: 500;
+        }
+
+        .item-name {
+            font-weight: 700;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 0.95em;
+            line-height: 1.3;
+        }
+
+        .item-meta {
+            font-size: 0.75em;
+            color: #999;
+            margin-bottom: 12px;
+            font-weight: 500;
+        }
+
+        .similarity-score {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 8px 14px;
+            border-radius: 20px;
+            font-size: 0.9em;
+            font-weight: 700;
+            display: inline-block;
+            position: relative;
+        }
+
+        .similarity-score::before {
+            content: '✓ ';
+            margin-right: 4px;
+        }
+
+        .error-message {
+            background: linear-gradient(135deg, #ffe8e8 0%, #ffdbdb 100%);
+            color: #c33;
+            padding: 15px;
+            border-radius: 12px;
+            border-left: 4px solid #c33;
+            display: none;
+            margin-bottom: 15px;
+            font-weight: 500;
+            animation: slideIn 0.3s ease;
+        }
+
+        .no-recommendations {
+            text-align: center;
+            color: #999;
+            padding: 40px 20px;
+            font-size: 1.15em;
+            font-weight: 500;
+        }
+
+        @media (max-width: 1024px) {
+            .main-content {
+                grid-template-columns: 1fr;
+            }
+
+            .upload-section {
+                position: relative;
+                top: auto;
+            }
+
+            header h1 {
+                font-size: 2em;
+            }
+
+            .items-grid {
+                grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+            }
+        }
+
+        @media (max-width: 768px) {
+            .main-content {
+                grid-template-columns: 1fr;
+                padding: 20px;
+            }
+
+            header {
+                padding: 30px 15px;
+            }
+
+            header h1 {
+                font-size: 1.6em;
+            }
+
+            header p {
+                font-size: 1em;
+            }
+
+            .items-grid {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .category-section {
+                padding: 18px;
+            }
+
+            .item-image {
+                height: 110px;
+            }
+        }
+
+        .recommendation-stats {
+            display: flex;
+            justify-content: space-around;
+            padding: 20px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border-radius: 12px;
+            margin-bottom: 20px;
+            display: none;
+        }
+
+        .stat {
+            text-align: center;
+        }
+
+        .stat-value {
+            font-size: 1.8em;
+            font-weight: 700;
+        }
+
+        .stat-label {
+            font-size: 0.85em;
+            opacity: 0.9;
+            margin-top: 5px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <header>
+            <h1>✨ AI Outfit Recommendation</h1>
+            <p>Upload a photo and get intelligent styling suggestions for a complete outfit</p>
+        </header>
+
+        <div class="main-content">
+            <!-- Upload Section -->
+            <div class="upload-section">
+<h2>👤 Gender</h2>
+<div style="margin-bottom: 20px;">
+  <label for="genderSelect" style="font-weight: 600; color: #333; display: block; margin-bottom: 8px;">Select Gender:</label>
+  <select id="genderSelect" style="width: 100%; padding: 12px; border: 2px solid #667eea; border-radius: 8px; font-size: 16px; background: white;">
+    <option value="men">Male</option>
+    <option value="women">Female</option>
+  </select>
+</div>
+<h2>📸 Your Style</h2>
+
+                
+                <div class="error-message" id="errorMessage"></div>
+
+                <div class="upload-box" id="uploadBox">
+                    <div class="upload-icon">🎨</div>
+                    <p><strong>Click or drag image here</strong></p>
+                    <p style="font-size: 0.9em; color: #999;">JPG, PNG, GIF • Max 5MB</p>
+                    <button class="upload-btn" onclick="document.getElementById('fileInput').click()">
+                        📁 Choose Image
+                    </button>
+                    <input type="file" id="fileInput" accept="image/*">
+                </div>
+
+                <img id="uploadedImage" alt="Uploaded clothing item">
+
+                <div class="loading" id="loading">
+                    <div class="spinner"></div>
+                    <p>🤖 AI is analyzing your style...</p>
+                </div>
+            </div>
+
+            <!-- Recommendations Section -->
+            <div class="recommendations">
+                <h2>👗 Complete Outfit</h2>
+                
+                <div class="recommendation-stats" id="stats">
+                    <div class="stat">
+                        <div class="stat-value" id="matchScore">-</div>
+                        <div class="stat-label">Avg Match</div>
+                    </div>
+                    <div class="stat">
+                        <div class="stat-value" id="itemCount">-</div>
+                        <div class="stat-label">Items</div>
+                    </div>
+                </div>
+
+                <div id="recommendationsContainer">
+                    <div class="no-recommendations">
+                        📤 Upload an image to get outfit recommendations
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const uploadBox = document.getElementById('uploadBox');
+        const fileInput = document.getElementById('fileInput');
+        const uploadedImage = document.getElementById('uploadedImage');
+        const loading = document.getElementById('loading');
+        const errorMessage = document.getElementById('errorMessage');
+        const recommendationsContainer = document.getElementById('recommendationsContainer');
+
+        // Category emoji mappings
+        const categoryEmojis = {
+            'pants': '👖',
+            'shoes': '👟',
+            'shirts': '👕',
+            'belts': '⌚',
+            'bags': '👜',
+            'accessories': '💎'
+        };
+
+        const categoryNames = {
+            'pants': 'Pants',
+            'shoes': 'Shoes',
+            'shirts': 'Shirts',
+            'belts': 'Belts',
+            'bags': 'Bags & Accessories',
+            'accessories': 'Fashion Accessories'
+        };
+
+        // Drag and drop handling
+        uploadBox.addEventListener('dragover', (e) => {
+            e.preventDefault();
+            uploadBox.classList.add('dragover');
+        });
+
+        uploadBox.addEventListener('dragleave', () => {
+            uploadBox.classList.remove('dragover');
+        });
+
+        uploadBox.addEventListener('drop', (e) => {
+            e.preventDefault();
+            uploadBox.classList.remove('dragover');
+            fileInput.files = e.dataTransfer.files;
+            handleFileUpload();
+        });
+
+        fileInput.addEventListener('change', handleFileUpload);
+
+        function handleFileUpload() {
+            const file = fileInput.files[0];
+            if (!file) return;
+
+            if (file.size > 5 * 1024 * 1024) {
+                showError('⚠️ File size exceeds 5MB limit');
+                return;
+            }
+
+            const reader = new FileReader();
+            reader.onload = (e) => {
+                uploadedImage.src = e.target.result;
+                uploadedImage.style.display = 'block';
+                uploadBox.style.display = 'none';
+            };
+            reader.readAsDataURL(file);
+
+            sendImageToServer(file);
+        }
+
+        function sendImageToServer(file) {
+            const formData = new FormData();
+            formData.append('file', file);
+            formData.append('gender', document.getElementById('genderSelect').value);
+
+            loading.style.display = 'block';
+
+            errorMessage.style.display = 'none';
+
+            fetch('/recommend', {
+                method: 'POST',
+                body: formData
+            })
+            .then(response => response.json())
+            .then(data => {
+                loading.style.display = 'none';
+
+                if (data.error) {
+                    showError('❌ ' + data.error);
+                    resetUI();
+                } else {
+                    displayRecommendations(data);
+                }
+            })
+            .catch(error => {
+                loading.style.display = 'none';
+                showError('❌ Failed to get recommendations');
+                console.error('Error:', error);
+            });
+        }
+
+        function displayRecommendations(data) {
+            const recommendations = data.recommendations;
+            let html = '';
+            let totalItems = 0;
+            let totalScore = 0;
+            let itemCount = 0;
+
+            // Define category order
+            const categoryOrder = ['pants', 'shoes', 'belts', 'bags', 'accessories'];
+
+            for (const category of categoryOrder) {
+                const items = recommendations[category] || [];
+                if (items.length > 0) {
+                    html += `<div class="category-section">`;
+                    html += `<div class="category-title">${categoryEmojis[category]} ${categoryNames[category]}</div>`;
+                    html += `<div class="items-grid">`;
+                    
+                    items.forEach(item => {
+                        html += createItemCard(item);
+                        totalScore += item.similarity_score;
+                        itemCount++;
+                    });
+
+                    html += `</div></div>`;
+                }
+            }
+
+            if (!html) {
+                html = '<div class="no-recommendations">✨ No matching recommendations found. Try uploading a different image!</div>';
+            } else {
+                // Show stats
+                const avgScore = (totalScore / itemCount).toFixed(1);
+                document.getElementById('matchScore').textContent = avgScore + '%';
+                document.getElementById('itemCount').textContent = itemCount;
+                document.getElementById('stats').style.display = 'flex';
+            }
+
+            recommendationsContainer.innerHTML = html;
+        }
+
+        function createItemCard(item) {
+            const itemEmoji = getEmojiForCategory(item.category);
+            const scoreColor = item.similarity_score >= 80 ? '#667eea' : item.similarity_score >= 60 ? '#f093fb' : '#764ba2';
+            
+            return `
+                <div class="item-card">
+                    <div class="item-image">
+                        <div class="item-image-placeholder">
+                            <div class="item-image-emoji">${itemEmoji}</div>
+                            <div class="item-image-text">${categoryNames[item.category]}</div>
+                        </div>
+                    </div>
+                    <div class="item-name">${item.name}</div>
+                    <div class="item-meta">${item.category}</div>
+                    <div class="similarity-score" style="background: linear-gradient(135deg, ${scoreColor} 0%, #764ba2 100%);">
+                        ${item.similarity_score.toFixed(1)}%
+                    </div>
+                </div>
+            `;
+        }
+
+        function getEmojiForCategory(category) {
+            return categoryEmojis[category] || '👕';
+        }
+
+        function showError(message) {
+            errorMessage.textContent = message;
+            errorMessage.style.display = 'block';
+        }
+
+        function resetUI() {
+            uploadBox.style.display = 'block';
+            uploadedImage.style.display = 'none';
+            fileInput.value = '';
+            recommendationsContainer.innerHTML = '<div class="no-recommendations">📤 Upload an image to get outfit recommendations</div>';
+            document.getElementById('stats').style.display = 'none';
+        }
+    </script>
+</body>
+</html>
+
